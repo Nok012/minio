@@ -1,0 +1,29 @@
+version: "3.8"
+
+services:
+  minio:
+    image: quay.io/minio/minio
+    container_name: ${CONTAINER_NAME:-minio}
+    restart: always
+    ports:
+      - "${MINIO_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    env_file:
+      - .env
+    volumes:
+      - ${MINIO_DATA_PATH}:/data
+    command: server /data --console-address ":9001"
+
+  mc:
+    image: minio/mc
+    container_name: mc
+    depends_on:
+      - minio
+    env_file:
+      - .env
+    environment:
+      - MC_HOST_${ALIAS}=http://${MINIO_ROOT_USER}:${MINIO_ROOT_PASSWORD}@minio:9000
+    volumes:
+      - ${MC_CONFIG_PATH}:/root/.mc
+    entrypoint: "/bin/sh"
+    tty: true
